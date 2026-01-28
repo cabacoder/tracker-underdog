@@ -1,0 +1,42 @@
+name: UnderDog Tracker - Daily Run
+
+on:
+  schedule:
+    # Run at 4:30 PM UTC every weekday
+    - cron: '30 16 * * 1-5'
+  workflow_dispatch:  # Allows manual trigger
+
+jobs:
+  run-tracker:
+    runs-on: ubuntu-latest
+    
+    steps:
+    - uses: actions/checkout@v3
+    
+    - name: Set up Python
+      uses: actions/setup-python@v4
+      with:
+        python-version: '3.11'
+    
+    - name: Install dependencies
+      run: |
+        python -m pip install --upgrade pip
+        pip install yfinance pandas numpy tabulate
+    
+    - name: Run UnderDog Tracker
+      run: python UnderDog.py
+    
+    - name: Upload results
+      uses: actions/upload-artifact@v3
+      with:
+        name: tracker-results
+        path: Frontier_Data/
+        retention-days: 30
+    
+    - name: Commit and push results
+      run: |
+        git config --local user.email "action@github.com"
+        git config --local user.name "GitHub Action"
+        git add -A
+        git commit -m "Daily tracker update - $(date)" || echo "No changes"
+        git push
